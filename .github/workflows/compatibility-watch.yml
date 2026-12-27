@@ -16,7 +16,7 @@ permissions:
 jobs:
 
   php-and-xml-lint:
-    name: Verifica PHP (${{ matrix.php-version }}), PHPCompatibility e XML
+    name: Verifica PHP (${{ matrix.php-version }}), PHPCompatibility, PHPStan e File Config
     runs-on: ubuntu-latest
 
     strategy:
@@ -35,7 +35,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          tools: phpcs
+          tools: phpcs, phpstan
 
       - name: Controllo sintassi file PHP
         shell: bash
@@ -63,7 +63,26 @@ jobs:
             echo "Nessun file PHP presente al momento."
           fi
 
-      - name: Controllo validità file XML
+      - name: Analisi statica con PHPStan
+        if: matrix.php-version == '8.4'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -f "phpstan.neon" ]; then
+            LATEST_J6=$(gh api repos/joomla/joomla-cms/releases/latest --jq '.tag_name')
+            mkdir -p /tmp/joomla-cms
+            gh release download "$LATEST_J6" --repo joomla/joomla-cms --pattern "*Full_Package.zip" --dir /tmp
+            unzip -q /tmp/*Full_Package.zip -d /tmp/joomla-cms
+            printf "<?php\ndefine('_JEXEC', 1);\ndefine('JPATH_BASE', '/tmp/joomla-cms');\ndefine('JPATH_ROOT', '/tmp/joomla-cms');\ndefine('JPATH_SITE', '/tmp/joomla-cms');\ndefine('JPATH_ADMINISTRATOR', '/tmp/joomla-cms/administrator');\n" > /tmp/phpstan-bootstrap.php
+            phpstan analyse -c phpstan.neon --memory-limit=1G --no-progress
+          else
+            echo "Nessun file phpstan.neon presente."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Controllo validità file XML, JSON e lingua INI
         if: matrix.php-version == '8.4'
         shell: bash
         run: |
@@ -72,11 +91,18 @@ jobs:
           if find . -type f -name '*.xml' -not -path './.git/*' -print -quit | grep -q .; then
             sudo apt-get update
             sudo apt-get install -y libxml2-utils
-
             find . -type f -name '*.xml' -not -path './.git/*' -print0 |
               xargs -0 -r -n1 xmllint --noout
-          else
-            echo "Nessun file XML presente al momento."
+          fi
+
+          if find . -type f -name '*.json' -not -path './.git/*' -print -quit | grep -q .; then
+            find . -type f -name '*.json' -not -path './.git/*' -print0 |
+              xargs -0 -r -n1 php -r '$data = file_get_contents($argv[1]); json_decode($data); if (json_last_error() !== JSON_ERROR_NONE) { fwrite(STDERR, "JSON non valido in {$argv[1]}: " . json_last_error_msg() . PHP_EOL); exit(1); }'
+          fi
+
+          if find . -type f -name '*.ini' -not -path './.git/*' -print -quit | grep -q .; then
+            find . -type f -name '*.ini' -not -path './.git/*' -print0 |
+              xargs -0 -r -n1 php -r '$res = @parse_ini_file($argv[1], false, INI_SCANNER_RAW); if ($res === false) { fwrite(STDERR, "File INI non valido: {$argv[1]}" . PHP_EOL); exit(1); }'
           fi
 
   joomla-release-monitor:
