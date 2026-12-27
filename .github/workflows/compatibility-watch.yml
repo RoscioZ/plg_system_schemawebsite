@@ -112,8 +112,12 @@ jobs:
           set -euo pipefail
 
           php -r '
-          $xml = simplexml_load_file("videoobject.xml");
-          $upd = simplexml_load_file("updates/plg_schemaorg_videoobject.xml");
+          $manifests = array_values(array_filter(glob("*.xml") ?: [], fn($f) => ($x = @simplexml_load_file($f)) && $x->getName() === "extension"));
+          if (count($manifests) !== 1) { fwrite(STDERR, "Manifest XML non trovato nella root\n"); exit(1); }
+          $xml = simplexml_load_file($manifests[0]);
+          $updFiles = glob("updates/*.xml") ?: [];
+          if (count($updFiles) !== 1) { fwrite(STDERR, "File updates/*.xml non trovato\n"); exit(1); }
+          $upd = simplexml_load_file($updFiles[0]);
           if (!$xml || !$upd) { exit(1); }
           $v = trim((string) $xml->version);
           foreach ($xml->files->folder as $d) { if (!is_dir(trim((string) $d))) { fwrite(STDERR, "Missing dir: $d\n"); exit(1); } }
@@ -124,8 +128,9 @@ jobs:
               if (!is_file($p)) { fwrite(STDERR, "Missing lang: $p\n"); exit(1); }
           }
           if ($v !== trim((string) $upd->update[0]->version)) { fwrite(STDERR, "Version mismatch\n"); exit(1); }
-          if (!str_contains((string) $upd->update[0]->downloads->downloadurl, "v{$v}/plg_schemaorg_videoobject_v{$v}.zip")) { fwrite(STDERR, "URL mismatch\n"); exit(1); }
-          echo "OK v$v\n";
+          $repo = basename((string) getenv("GITHUB_REPOSITORY"));
+          if (!str_contains((string) $upd->update[0]->downloads->downloadurl, "v{$v}/{$repo}_v{$v}.zip")) { fwrite(STDERR, "URL mismatch\n"); exit(1); }
+          echo "OK {$manifests[0]} & {$updFiles[0]} (v$v)\n";
           '
 
   joomla-release-monitor:
@@ -181,11 +186,11 @@ jobs:
           BODY=$(printf '%s\n' \
             "È stata rilevata una nuova release ufficiale di **Joomla! CMS** (\`$LATEST_TAG\`)." \
             "" \
-            "### Checklist di controllo per \`plg_schemaorg_videoobject\`" \
+            "### Checklist di controllo per \`plg_system_schemawebsite\`" \
             "" \
             "- [ ] Verificare le note di rilascio (*Backward Compatibility* e deprecazioni) su GitHub \`joomla/joomla-cms\`" \
-            "- [ ] Controllare il funzionamento di \`BeforeCompileHeadEvent\`, \`SchemaorgPluginTrait\` e \`SchemaorgPrepareImageTrait\`" \
-            "- [ ] Aggiornare \`CHANGELOG.md\` e \`updates/plg_schemaorg_videoobject.xml\` in caso di nuova patch")
+            "- [ ] Controllare il funzionamento di \`BeforeCompileHeadEvent\` e la generazione del nodo \`WebSite\`" \
+            "- [ ] Aggiornare \`CHANGELOG.md\` e \`updates/plg_system_schemawebsite.xml\` in caso di nuova patch")
 
           gh issue create \
             --repo "$GITHUB_REPOSITORY" \
