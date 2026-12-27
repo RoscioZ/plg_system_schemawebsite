@@ -66,7 +66,7 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
         }
 
         // The menu item must have a recognizable component query.
-        $query = $menu->query ?? null;
+        $query = $menu->query;
 
         if (!is_array($query) || empty($query['option'])) {
             return;
@@ -135,7 +135,7 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
         $inLanguage = is_string($rawLang) ? trim($rawLang) : '';
 
         if ($inLanguage === '') {
-            $menuLanguage = trim((string) ($menu->language ?? ''));
+            $menuLanguage = trim($menu->language);
 
             if ($menuLanguage !== '' && $menuLanguage !== '*') {
                 $inLanguage = $menuLanguage;
