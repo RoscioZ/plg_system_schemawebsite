@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/**
+ * @package     Joomla.Plugin
+ * @subpackage  System.Schemawebsite
+ *
+ * @copyright   Copyright (C) 2026 AlterJoomla. All rights reserved.
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+-->
+<form>
+    <fields name="params">
+        <fieldset name="schemawebsite" label="PLG_SYSTEM_SCHEMAWEBSITE_TAB_LABEL">
+            <field
+                name="schemawebsite_enabled"
+                type="radio"
+                layout="joomla.form.field.radio.switcher"
+                label="PLG_SYSTEM_SCHEMAWEBSITE_ENABLED_LABEL"
+                default="0"
+            >
+                <option value="0">JNO</option>
+                <option value="1">JYES</option>
+            </field>
+
+            <field
+                name="schemawebsite_name"
+                type="text"
+                label="PLG_SYSTEM_SCHEMAWEBSITE_NAME_LABEL"
+                description="PLG_SYSTEM_SCHEMAWEBSITE_NAME_DESC"
+                filter="string"
+                showon="schemawebsite_enabled:1"
+            />
+
+            <field
+                name="schemawebsite_alternateName"
+                type="text"
+                label="PLG_SYSTEM_SCHEMAWEBSITE_ALTERNATENAME_LABEL"
+                filter="string"
+                showon="schemawebsite_enabled:1"
+            />
+
+            <field
+                name="schemawebsite_url"
+                type="url"
+                label="PLG_SYSTEM_SCHEMAWEBSITE_URL_LABEL"
+                description="PLG_SYSTEM_SCHEMAWEBSITE_URL_DESC"
+                filter="url"
+                validate="url"
+                showon="schemawebsite_enabled:1"
+            />
+
+            <field
+                name="schemawebsite_inLanguage"
+                type="text"
+                label="PLG_SYSTEM_SCHEMAWEBSITE_INLANGUAGE_LABEL"
+                description="PLG_SYSTEM_SCHEMAWEBSITE_INLANGUAGE_DESC"
+                filter="string"
+                hint="it-IT"
+                showon="schemawebsite_enabled:1"
+            />
+        </fieldset>
+    </fields>
+</form>

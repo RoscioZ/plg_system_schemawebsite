@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="system" method="upgrade">
+    <name>plg_system_schemawebsite</name>
+    <author>AlterJoomla</author>
+    <creationDate>2026-12</creationDate>
+    <copyright>Copyright (C) 2026 AlterJoomla. All rights reserved.</copyright>
+    <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+    <version>1.0.0</version>
+    <description>PLG_SYSTEM_SCHEMAWEBSITE_XML_DESCRIPTION</description>
+    <namespace path="src">AlterJoomla\Plugin\System\Schemawebsite</namespace>
+    <files>
+        <folder plugin="schemawebsite">services</folder>
+        <folder>forms</folder>
+        <folder>language</folder>
+        <folder>src</folder>
+        <filename>LICENSE.txt</filename>
+    </files>
+</extension>
