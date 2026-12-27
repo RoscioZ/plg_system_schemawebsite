@@ -74,7 +74,7 @@ jobs:
             mkdir -p /tmp/joomla-cms
             gh release download "$LATEST_J6" --repo joomla/joomla-cms --pattern "*Full_Package.zip" --dir /tmp
             unzip -q /tmp/*Full_Package.zip -d /tmp/joomla-cms
-            printf "<?php\ndefine('_JEXEC', 1);\ndefine('JPATH_BASE', '/tmp/joomla-cms');\ndefine('JPATH_ROOT', '/tmp/joomla-cms');\ndefine('JPATH_SITE', '/tmp/joomla-cms');\ndefine('JPATH_ADMINISTRATOR', '/tmp/joomla-cms/administrator');\n" > /tmp/phpstan-bootstrap.php
+            printf "<?php\ndefine('_JEXEC', 1);\ndefine('JPATH_BASE', '/tmp/joomla-cms');\ndefine('JPATH_ROOT', '/tmp/joomla-cms');\ndefine('JPATH_SITE', '/tmp/joomla-cms');\ndefine('JPATH_ADMINISTRATOR', '/tmp/joomla-cms/administrator');\ndefine('JPATH_PLUGINS', '/tmp/joomla-cms/plugins');\n" > /tmp/phpstan-bootstrap.php
             phpstan analyse -c phpstan.neon --memory-limit=1G --no-progress
           else
             echo "Nessun file phpstan.neon presente."
