@@ -12,6 +12,7 @@ namespace AlterJoomla\Plugin\System\Schemawebsite\Extension;
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Event\Model\PrepareFormEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
@@ -54,7 +55,7 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
     {
         $app = $this->getApplication();
 
-        if (!$app->isClient('site')) {
+        if (!$app instanceof CMSApplication || !$app->isClient('site')) {
             return;
         }
 
