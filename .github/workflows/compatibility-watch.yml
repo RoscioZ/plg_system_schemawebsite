@@ -105,6 +105,29 @@ jobs:
               xargs -0 -r -n1 php -r '$res = @parse_ini_file($argv[1], false, INI_SCANNER_RAW); if ($res === false) { fwrite(STDERR, "File INI non valido: {$argv[1]}" . PHP_EOL); exit(1); }'
           fi
 
+      - name: Controllo coerenza manifest e file
+        if: matrix.php-version == '8.4'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          php -r '
+          $xml = simplexml_load_file("videoobject.xml");
+          $upd = simplexml_load_file("updates/plg_schemaorg_videoobject.xml");
+          if (!$xml || !$upd) { exit(1); }
+          $v = trim((string) $xml->version);
+          foreach ($xml->files->folder as $d) { if (!is_dir(trim((string) $d))) { fwrite(STDERR, "Missing dir: $d\n"); exit(1); } }
+          foreach ($xml->files->filename as $f) { if (!is_file(trim((string) $f))) { fwrite(STDERR, "Missing file: $f\n"); exit(1); } }
+          $base = trim((string) ($xml->languages["folder"] ?? ""));
+          foreach ($xml->languages->language as $l) {
+              $p = $base !== "" ? "$base/" . trim((string) $l) : trim((string) $l);
+              if (!is_file($p)) { fwrite(STDERR, "Missing lang: $p\n"); exit(1); }
+          }
+          if ($v !== trim((string) $upd->update[0]->version)) { fwrite(STDERR, "Version mismatch\n"); exit(1); }
+          if (!str_contains((string) $upd->update[0]->downloads->downloadurl, "v{$v}/plg_schemaorg_videoobject_v{$v}.zip")) { fwrite(STDERR, "URL mismatch\n"); exit(1); }
+          echo "OK v$v\n";
+          '
+
   joomla-release-monitor:
     name: Controllo nuove release Joomla! CMS
     runs-on: ubuntu-latest
@@ -158,11 +181,11 @@ jobs:
           BODY=$(printf '%s\n' \
             "È stata rilevata una nuova release ufficiale di **Joomla! CMS** (\`$LATEST_TAG\`)." \
             "" \
-            "### Checklist di controllo per \`plg_system_schemawebsite\`" \
+            "### Checklist di controllo per \`plg_schemaorg_videoobject\`" \
             "" \
             "- [ ] Verificare le note di rilascio (*Backward Compatibility* e deprecazioni) su GitHub \`joomla/joomla-cms\`" \
-            "- [ ] Controllare il funzionamento di \`BeforeCompileHeadEvent\` e la generazione del nodo \`WebSite\`" \
-            "- [ ] Aggiornare \`CHANGELOG.md\` e \`updates/plg_system_schemawebsite.xml\` in caso di nuova patch")
+            "- [ ] Controllare il funzionamento di \`BeforeCompileHeadEvent\`, \`SchemaorgPluginTrait\` e \`SchemaorgPrepareImageTrait\`" \
+            "- [ ] Aggiornare \`CHANGELOG.md\` e \`updates/plg_schemaorg_videoobject.xml\` in caso di nuova patch")
 
           gh issue create \
             --repo "$GITHUB_REPOSITORY" \
