@@ -1,0 +1,114 @@
+name: Build & Publish Joomla Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Crea pacchetto ZIP pulito e pubblica Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Costruisci ZIP pulito dal manifest e calcola SHA256
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          ZIP_NAME="${REPO_NAME}_${TAG}.zip"
+
+          mkdir -p /tmp/pkg
+
+          php -r '
+          $manifests = array_values(array_filter(glob("*.xml") ?: [], fn($f) => ($x = @simplexml_load_file($f)) && $x->getName() === "extension"));
+          if (count($manifests) !== 1) { fwrite(STDERR, "Manifest XML non trovato\n"); exit(1); }
+          $manifestFile = $manifests[0];
+          $xml = simplexml_load_file($manifestFile);
+          $xmlVersion = trim((string) $xml->version);
+          $tagVersion = ltrim((string) getenv("GITHUB_REF_NAME"), "v");
+          if ($xmlVersion !== $tagVersion) {
+              fwrite(STDERR, "Errore: la versione nel manifest ($xmlVersion) non coincide con il tag ($tagVersion)\n");
+              exit(1);
+          }
+
+          copy($manifestFile, "/tmp/pkg/$manifestFile");
+
+          $copyRecursive = function(string $src, string $dst) use (&$copyRecursive): void {
+              if (is_dir($src)) {
+                  @mkdir($dst, 0777, true);
+                  foreach (scandir($src) as $item) {
+                      if ($item === "." || $item === "..") continue;
+                      $copyRecursive("$src/$item", "$dst/$item");
+                  }
+              } elseif (is_file($src)) {
+                  @mkdir(dirname($dst), 0777, true);
+                  copy($src, $dst);
+              }
+          };
+
+          if (isset($xml->files)) {
+              foreach ($xml->files->folder as $d) { $p = trim((string) $d); $copyRecursive($p, "/tmp/pkg/$p"); }
+              foreach ($xml->files->filename as $f) { $p = trim((string) $f); $copyRecursive($p, "/tmp/pkg/$p"); }
+          }
+          if (isset($xml->media)) {
+              $mFolder = trim((string) ($xml->media["folder"] ?? "media"));
+              foreach ($xml->media->folder as $d) { $p = "$mFolder/" . trim((string) $d); $copyRecursive($p, "/tmp/pkg/$p"); }
+              foreach ($xml->media->filename as $f) { $p = "$mFolder/" . trim((string) $f); $copyRecursive($p, "/tmp/pkg/$p"); }
+          }
+          if (isset($xml->languages)) {
+              $base = trim((string) ($xml->languages["folder"] ?? ""));
+              foreach ($xml->languages->language as $l) {
+                  $rel = trim((string) $l);
+                  $p = $base !== "" ? "$base/$rel" : $rel;
+                  $copyRecursive($p, "/tmp/pkg/$p");
+              }
+          }
+          '
+
+          cd /tmp/pkg
+          zip -rq "/tmp/${ZIP_NAME}" .
+          SHA256=$(sha256sum "/tmp/${ZIP_NAME}" | awk '{print $1}')
+
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "zip_path=/tmp/${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "Pacchetto creato: ${ZIP_NAME} | SHA256: ${SHA256}"
+
+      - name: Allega ZIP e SHA256 alla Release GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZIP_PATH: ${{ steps.build.outputs.zip_path }}
+          SHA256: ${{ steps.build.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${GITHUB_REF_NAME}"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          NOTE=$(printf '%s\n' \
+            "Pacchetto ufficiale **${REPO_NAME} ${TAG}** per **Joomla! 6**." \
+            "" \
+            "### Checksum per \`updates/*.xml\`" \
+            "\`\`\`xml" \
+            "<sha256>${SHA256}</sha256>" \
+            "\`\`\`")
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_PATH" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$ZIP_PATH" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "${REPO_NAME} ${TAG}" \
+              --notes "$NOTE"
+          fi
