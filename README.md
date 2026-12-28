@@ -1,4 +1,4 @@
-🇮🇹  # Schema.org - WebSite (`plg_system_schemawebsite`) per Joomla! 6
+# Schema.org - WebSite (`plg_system_schemawebsite`) per Joomla! 6
 
 [![CI Watch](https://img.shields.io/github/actions/workflow/status/RoscioZ/plg_system_schemawebsite/compatibility-watch.yml?branch=main&label=CI%20Watch&logo=github)](https://github.com/RoscioZ/plg_system_schemawebsite/actions)
 [![Release](https://img.shields.io/github/v/release/RoscioZ/plg_system_schemawebsite?label=releases&color=blue)](https://github.com/RoscioZ/plg_system_schemawebsite/releases)
@@ -6,6 +6,7 @@
 ![PHP 8.1 - 8.5](https://img.shields.io/badge/PHP-8.1%20--%208.5-777BB4?logo=php&logoColor=white)
 ![License GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-green)
 
+## 🇮🇹 Italiano
 Plugin di sistema nativo per **Joomla! 6** che gestisce i dati strutturati globali **`WebSite`** nel grafo JSON-LD del sito, evitando duplicazioni con i plugin Schema.org nativi degli articoli.
 
 ## Caratteristiche principali
@@ -16,10 +17,10 @@ Plugin di sistema nativo per **Joomla! 6** che gestisce i dati strutturati globa
 ## Requisiti
 - **Joomla! CMS:** `6.0` o superiore
 - **PHP:** `8.1` o superiore (testato su PHP `8.4`)
+  
 ---
 
-🇬🇧 ## English
-
+## 🇬🇧 English
 Native **Joomla! 6** system plugin that manages global **`WebSite`** structured data inside the site's JSON-LD graph without duplicating Joomla!'s native Schema.org plugins.
 
 ### Key Features
