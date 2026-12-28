@@ -3,7 +3,6 @@ name: Joomla & PHP Compatibility Watch
 on:
   schedule:
     - cron: '0 8 * * 1'
-      timezone: Europe/Rome
 
   push:
     branches: [ main ]
