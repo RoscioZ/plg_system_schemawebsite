@@ -89,6 +89,13 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
 
         if (is_file($formPath)) {
             $form->loadFile($formPath, false);
+
+            $detectedLang = ((string) $row->language !== '' && (string) $row->language !== '*')
+                ? (string) $row->language
+                : $app->getLanguage()->getTag();
+
+            $form->setFieldAttribute('schemawebsite_inLanguage', 'hint', $detectedLang, 'params');
+            $form->setFieldAttribute('schemawebsite_inlanguage', 'hint', $detectedLang, 'params');
         }
     }
 
@@ -153,7 +160,9 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
         ));
 
         if ($language === '') {
-            $language = $app->getLanguage()->getTag();
+            $language = ((string) $active->language !== '' && (string) $active->language !== '*')
+                ? (string) $active->language
+                : $app->getLanguage()->getTag();
         }
 
         $schema = [
