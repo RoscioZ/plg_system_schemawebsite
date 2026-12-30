@@ -90,14 +90,6 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
         if (is_file($formPath)) {
             $form->loadFile($formPath, false);
 
-            $adminDoc = $app->getDocument();
-
-            if ($adminDoc instanceof HtmlDocument) {
-                $adminDoc->getWebAssetManager()->addInlineStyle(
-                    'joomla-tab-element#attrib-schemawebsite .hide-aware-inline-help { display: block !important; }'
-                );
-            }
-
             $detectedLang = ((string) $row->language !== '' && (string) $row->language !== '*')
                 ? (string) $row->language
                 : $app->getLanguage()->getTag();
