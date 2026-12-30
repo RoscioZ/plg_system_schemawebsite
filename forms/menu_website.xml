@@ -35,6 +35,7 @@
                 name="schemawebsite_alternateName"
                 type="text"
                 label="PLG_SYSTEM_SCHEMAWEBSITE_ALTERNATENAME_LABEL"
+                description="PLG_SYSTEM_SCHEMAWEBSITE_ALTERNATENAME_DESC"
                 filter="string"
                 showon="schemawebsite_enabled:1"
             />
@@ -44,6 +45,7 @@
                 type="url"
                 label="PLG_SYSTEM_SCHEMAWEBSITE_URL_LABEL"
                 description="PLG_SYSTEM_SCHEMAWEBSITE_URL_DESC"
+                hint="PLG_SYSTEM_SCHEMAWEBSITE_URL_HINT"
                 filter="url"
                 validate="url"
                 showon="schemawebsite_enabled:1"
