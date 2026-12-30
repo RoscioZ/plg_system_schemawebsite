@@ -4,7 +4,7 @@
  * @package     Joomla.Plugin
  * @subpackage  System.Schemawebsite
  *
- * @copyright   Copyright (C) 2026 AlterJoomla. All rights reserved.
+ * @copyright   (C) 2026 AlterJoomla!. All rights reserved.
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
@@ -13,11 +13,17 @@ namespace AlterJoomla\Plugin\System\Schemawebsite\Extension;
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Application\CMSApplication;
+use Joomla\CMS\Document\HtmlDocument;
+use Joomla\CMS\Event\Application\BeforeCompileHeadEvent;
 use Joomla\CMS\Event\Model\PrepareFormEvent;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
 use Joomla\Event\SubscriberInterface;
-use Throwable;
+use Joomla\Registry\Registry;
 
 final class Schemawebsite extends CMSPlugin implements SubscriberInterface
 {
@@ -32,7 +38,7 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * Adds the Schema WebSite tab to menu items.
+     * Aggiunge i campi Schema WebSite esclusivamente alle homepage attive.
      */
     public function onContentPrepareForm(PrepareFormEvent $event): void
     {
@@ -42,16 +48,54 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $form->loadFile(
-            JPATH_PLUGINS . '/system/schemawebsite/forms/menu_website.xml',
-            false
-        );
+        $app = $this->getApplication();
+
+        if (!$app instanceof CMSApplication || !$app->isClient('administrator')) {
+            return;
+        }
+
+        $data   = $event->getData();
+        $menuId = is_object($data)
+            ? (int) ($data->id ?? 0)
+            : (is_array($data) ? (int) ($data['id'] ?? 0) : 0);
+
+        if ($menuId <= 0) {
+            $menuId = $app->getInput()->getInt('id', 0);
+        }
+
+        if ($menuId <= 0) {
+            return;
+        }
+
+        /** @var DatabaseInterface $db */
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select($db->quoteName(['home', 'language']))
+            ->from($db->quoteName('#__menu'))
+            ->where($db->quoteName('id') . ' = :id')
+            ->bind(':id', $menuId, ParameterType::INTEGER);
+
+        $row = $db->setQuery($query)->loadObject();
+
+        if (!$row || (int) $row->home !== 1) {
+            return;
+        }
+
+        if ((string) $row->language === '*' && PluginHelper::isEnabled('system', 'languagefilter')) {
+            return;
+        }
+
+        $formPath = JPATH_PLUGINS . '/system/schemawebsite/forms/menu_website.xml';
+
+        if (is_file($formPath)) {
+            $form->loadFile($formPath, false);
+        }
     }
 
     /**
-     * Outputs WebSite JSON-LD only on the exact page matching the configured menu item.
+     * Genera il markup JSON-LD WebSite esclusivamente sulla homepage attiva.
      */
-    public function onBeforeCompileHead(): void
+    public function onBeforeCompileHead(BeforeCompileHeadEvent $event): void
     {
         $app = $this->getApplication();
 
@@ -59,131 +103,94 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $menu = $app->getMenu()->getActive();
+        $doc = $event->getDocument();
 
-        if (!$menu) {
+        if (!$doc instanceof HtmlDocument) {
             return;
         }
 
-        // The menu item must have a recognizable component query.
-        $query = $menu->query;
+        $menu   = $app->getMenu();
+        $active = $menu->getActive();
 
-        if (!is_array($query) || empty($query['option'])) {
+        if ($active === null || (int) $active->home !== 1) {
             return;
         }
 
-        $input  = $app->getInput();
-        $option = $input->getCmd('option');
-        $view   = $input->getCmd('view');
-        $id     = $input->getInt('id');
-
-        if ($query['option'] !== $option) {
+        if ((string) $active->language === '*' && PluginHelper::isEnabled('system', 'languagefilter')) {
             return;
         }
 
-        if (isset($query['view']) && $query['view'] !== $view) {
+        $menuParams = $active->getParams();
+
+        if (
+            !$menuParams instanceof Registry
+            || (int) $menuParams->get('schemawebsite_enabled', 0) !== 1
+        ) {
             return;
         }
 
-        if (isset($query['id']) && (int) $query['id'] !== $id) {
+        $siteName = trim((string) $menuParams->get('schemawebsite_name', ''));
+
+        if ($siteName === '') {
+            $siteName = trim((string) $app->get('sitename', ''));
+        }
+
+        if ($siteName === '') {
             return;
         }
 
-        $params = $menu->getParams();
+        $canonicalUrl = trim((string) $menuParams->get('schemawebsite_url', ''));
 
-        if ((int) $params->get('schemawebsite_enabled', 0) !== 1) {
-            return;
+        if ($canonicalUrl === '') {
+            $canonicalUrl = rtrim(Uri::root(), '/') . '/';
+        } else {
+            $canonicalUrl = rtrim($canonicalUrl, '/') . '/';
         }
 
-        // Name is required: without it no JSON-LD is generated.
-        $rawName = $params->get('schemawebsite_name', '');
-        $name    = is_string($rawName) ? trim($rawName) : '';
+        $language = trim((string) $menuParams->get(
+            'schemawebsite_inlanguage',
+            $menuParams->get('schemawebsite_inLanguage', '')
+        ));
 
-        if ($name === '') {
-            return;
+        if ($language === '') {
+            $language = $app->getLanguage()->getTag();
         }
 
         $schema = [
-            '@context' => 'https://schema.org',
-            '@type'    => 'WebSite',
-            'name'     => $name,
+            '@context'   => 'https://schema.org',
+            '@type'      => 'WebSite',
+            '@id'        => $canonicalUrl . '#website',
+            'url'        => $canonicalUrl,
+            'name'       => $siteName,
+            'inLanguage' => $language,
         ];
 
-        $rawAltName    = $params->get('schemawebsite_alternateName', '');
-        $alternateName = is_string($rawAltName) ? trim($rawAltName) : '';
+        $alternateName = trim((string) $menuParams->get(
+            'schemawebsite_alternatename',
+            $menuParams->get('schemawebsite_alternateName', '')
+        ));
 
         if ($alternateName !== '') {
             $schema['alternateName'] = $alternateName;
         }
 
-        // If URL is omitted, fall back to the root URL configured in Joomla!.
-        $rawUrl = $params->get('schemawebsite_url', '');
-        $url    = is_string($rawUrl) ? trim($rawUrl) : '';
-
-        if ($url === '') {
-            $url = Uri::root();
-        }
-
-        if (!$this->isValidHttpUrl($url)) {
-            return;
-        }
-
-        $schema['url'] = $url;
-
-        // Manual override; otherwise menu item language, then application language.
-        $rawLang    = $params->get('schemawebsite_inLanguage', '');
-        $inLanguage = is_string($rawLang) ? trim($rawLang) : '';
-
-        if ($inLanguage === '') {
-            $menuLanguage = trim($menu->language);
-
-            if ($menuLanguage !== '' && $menuLanguage !== '*') {
-                $inLanguage = $menuLanguage;
-            } else {
-                $inLanguage = $app->getLanguage()->getTag();
-            }
-        }
-
-        if ($inLanguage !== '') {
-            $schema['inLanguage'] = $inLanguage;
-        }
-
-        try {
-            $json = json_encode(
-                $schema,
-                JSON_UNESCAPED_SLASHES
-                | JSON_UNESCAPED_UNICODE
-                | JSON_PRETTY_PRINT
-                | JSON_HEX_TAG
-                | JSON_HEX_APOS
-                | JSON_HEX_AMP
-                | JSON_HEX_QUOT
-                | JSON_THROW_ON_ERROR
-            );
-        } catch (Throwable $exception) {
-            return;
-        }
-
-        $app->getDocument()->addScriptDeclaration(
-            $json,
-            'application/ld+json'
+        $json = json_encode(
+            $schema,
+            JSON_UNESCAPED_SLASHES
+            | JSON_UNESCAPED_UNICODE
+            | JSON_PRETTY_PRINT
+            | JSON_HEX_TAG
+            | JSON_HEX_AMP
+            | JSON_HEX_APOS
+            | JSON_HEX_QUOT
         );
-    }
 
-    private function isValidHttpUrl(string $url): bool
-    {
-        if ($url === '' || preg_match('/\s/', $url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
-            return false;
+        if (is_string($json) && $json !== '') {
+            $doc->getWebAssetManager()->addInlineScript(
+                $json,
+                [],
+                ['type' => 'application/ld+json']
+            );
         }
-
-        $parts = parse_url($url);
-
-        if (!is_array($parts) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
-            return false;
-        }
-
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-
-        return in_array($scheme, ['http', 'https'], true);
     }
 }
