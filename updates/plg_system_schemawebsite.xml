@@ -7,10 +7,10 @@
         <type>plugin</type>
         <folder>system</folder>
         <client>site</client>
-        <version>1.0.1</version>
+        <version>1.0.2</version>
         <infourl title="System - Schema.org WebSite">https://github.com/RoscioZ/plg_system_schemawebsite</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/RoscioZ/plg_system_schemawebsite/releases/download/v1.0.1/plg_system_schemawebsite_v1.0.1.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/RoscioZ/plg_system_schemawebsite/releases/download/v1.0.2/plg_system_schemawebsite_v1.0.2.zip</downloadurl>
         </downloads>
         <sha256>c249de855afd483c32b0ad9c81359e96e00ee4879805b397c61cb5b9bd3f5216</sha256>
         <tags>
