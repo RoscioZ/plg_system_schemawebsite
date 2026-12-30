@@ -7,30 +7,32 @@
 ![License GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-green)
 
 ## 🇮🇹 Italiano
-Plugin di sistema nativo per **Joomla! 6** che gestisce i dati strutturati globali **`WebSite`** nel grafo JSON-LD del sito, evitando duplicazioni con i plugin Schema.org nativi degli articoli.
 
-## Caratteristiche principali
-- **Integrazione pulita nel grafo JSON-LD nativo di Joomla! 6** tramite `BeforeCompileHeadEvent`.
-- **Configurazione centralizzata** dei metadati globali del sito web e collegamento automatico al nodo principale.
-- **Aggiornamenti nativi Joomla! 6** integrati tramite server di aggiornamento su GitHub.
+Plugin di sistema nativo per **Joomla! 6** che aggiunge i dati strutturati globali **Schema.org `WebSite`** in formato JSON-LD esclusivamente sulle voci di menu impostate come Home page predefinita.
 
-## Requisiti
+### Caratteristiche principali
+- **Solo sulle Home page predefinite (`home === 1`):** La scheda di configurazione **Schema WebSite** nel backend e lo script JSON-LD sul frontend vengono attivati unicamente sulle Home page (perfetto sia per siti monolingua sia per siti multilingua con una Home dedicata per ogni lingua).
+- **Iniezione moderna tramite Web Asset Manager:** Utilizza `$doc->getWebAssetManager()->addInlineScript()` con flag di escaping JSON sicuri (`JSON_HEX_TAG`, `JSON_HEX_AMP`, `JSON_HEX_APOS`, `JSON_HEX_QUOT`) e URL canonico normalizzato.
+- **Aggiornamenti nativi Joomla! 6:** Integrato con il server di aggiornamento su GitHub e verifica crittografica **SHA256**.
+
+### Requisiti
 - **Joomla! CMS:** `6.0` o superiore
-- **PHP:** `8.1` o superiore (testato su PHP `8.4`)
-  
+- **PHP:** `8.1` – `8.5` (testato su PHP 8.4 e PHP 8.5)
+
 ---
 
 ## 🇬🇧 English
-Native **Joomla! 6** system plugin that manages global **`WebSite`** structured data inside the site's JSON-LD graph without duplicating Joomla!'s native Schema.org plugins.
+
+Native **Joomla! 6** system plugin that outputs global **Schema.org `WebSite`** JSON-LD structured data exclusively on default Home page menu items.
 
 ### Key Features
-- **Clean integration into Joomla! 6 native JSON-LD graph** via `BeforeCompileHeadEvent`.
-- **Centralized configuration** of global website metadata and automatic graph linking.
-- **Native Joomla! 6 updates** powered by GitHub update servers.
+- **Default Home pages only (`home === 1`):** Both the **Schema WebSite** configuration tab in the backend and the frontend JSON-LD output are enabled strictly on default Home menu items (supporting both single-language and multilingual Joomla! sites).
+- **Modern Web Asset Manager injection:** Uses `$doc->getWebAssetManager()->addInlineScript()` with safe JSON escaping flags (`JSON_HEX_TAG`, `JSON_HEX_AMP`, `JSON_HEX_APOS`, `JSON_HEX_QUOT`) and normalized canonical URLs.
+- **Native Joomla! 6 updates:** Powered by GitHub update servers with **SHA256** checksum verification.
 
 ### Requirements
 - **Joomla! CMS:** `6.0` or higher
-- **PHP:** `8.1` or higher (tested on PHP `8.4`)
+- **PHP:** `8.1` – `8.5` (tested on PHP 8.4 and PHP 8.5)
 
 ### License
 Released under **GNU General Public License v2.0 or later** (`GPL-2.0`).
