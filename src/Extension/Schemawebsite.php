@@ -57,7 +57,7 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
         $data   = $event->getData();
         $menuId = is_object($data)
             ? (int) ($data->id ?? 0)
-            : (is_array($data) ? (int) ($data['id'] ?? 0) : 0);
+            : (int) ($data['id'] ?? 0);
 
         if ($menuId <= 0) {
             $menuId = $app->getInput()->getInt('id', 0);
@@ -202,7 +202,7 @@ final class Schemawebsite extends CMSPlugin implements SubscriberInterface
             | JSON_HEX_QUOT
         );
 
-        if (is_string($json) && $json !== '') {
+        if (is_string($json)) {
             $doc->getWebAssetManager()->addInlineScript(
                 $json,
                 [],
