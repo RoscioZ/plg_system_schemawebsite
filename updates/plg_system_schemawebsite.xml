@@ -12,7 +12,7 @@
         <downloads>
             <downloadurl type="full" format="zip">https://github.com/RoscioZ/plg_system_schemawebsite/releases/download/v1.0.2/plg_system_schemawebsite_v1.0.2.zip</downloadurl>
         </downloads>
-        <sha256>c249de855afd483c32b0ad9c81359e96e00ee4879805b397c61cb5b9bd3f5216</sha256>
+        <sha256>135d7201a33e95b513bbd3820f515837cffb3414485662e7bf537deb36db6c63</sha256>
         <tags>
             <tag>stable</tag>
         </tags>
