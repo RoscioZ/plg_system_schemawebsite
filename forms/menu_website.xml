@@ -12,6 +12,14 @@
     <fields name="params">
         <fieldset name="schemawebsite" label="PLG_SYSTEM_SCHEMAWEBSITE_TAB_LABEL">
             <field
+                name="schemawebsite_note"
+                type="note"
+                class="alert alert-info"
+                label="PLG_SYSTEM_SCHEMAWEBSITE_NOTE_LABEL"
+                description="PLG_SYSTEM_SCHEMAWEBSITE_NOTE_DESC"
+            />
+
+            <field
                 name="schemawebsite_enabled"
                 type="radio"
                 layout="joomla.form.field.radio.switcher"
