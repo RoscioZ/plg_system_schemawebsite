@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag della release (es. v1.0.2)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -19,11 +25,13 @@ jobs:
 
       - name: Costruisci ZIP pulito dal manifest e calcola SHA256
         id: build
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
 
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${RELEASE_TAG}"
           VERSION="${TAG#v}"
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           ZIP_NAME="${REPO_NAME}_${TAG}.zip"
@@ -36,7 +44,7 @@ jobs:
           $manifestFile = $manifests[0];
           $xml = simplexml_load_file($manifestFile);
           $xmlVersion = trim((string) $xml->version);
-          $tagVersion = ltrim((string) getenv("GITHUB_REF_NAME"), "v");
+          $tagVersion = ltrim((string) getenv("RELEASE_TAG"), "v");
           if ($xmlVersion !== $tagVersion) {
               fwrite(STDERR, "Errore: la versione nel manifest ($xmlVersion) non coincide con il tag ($tagVersion)\n");
               exit(1);
@@ -88,13 +96,14 @@ jobs:
       - name: Allega ZIP e SHA256 alla Release GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
           ZIP_PATH: ${{ steps.build.outputs.zip_path }}
           SHA256: ${{ steps.build.outputs.sha256 }}
         shell: bash
         run: |
           set -euo pipefail
 
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${RELEASE_TAG}"
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           NOTE=$(printf '%s\n' \
             "Pacchetto ufficiale **${REPO_NAME} ${TAG}** per **Joomla! 6**." \
