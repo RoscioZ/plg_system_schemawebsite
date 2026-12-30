@@ -5,8 +5,8 @@
     <creationDate>2026-12-30</creationDate>
     <copyright>(C) 2026 AlterJoomla!. All rights reserved.</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-    <authorEmail>info@alterjoomla.altervista.org</authorEmail>
-    <authorUrl>https://altervista.org</authorUrl>
+    <authorEmail>alterjoomla@altervista.org</authorEmail>
+    <authorUrl>https://alterjoomla.altervista.org</authorUrl>
     <version>1.0.2</version>
     <description>PLG_SYSTEM_SCHEMAWEBSITE_XML_DESCRIPTION</description>
     <namespace path="src">AlterJoomla\Plugin\System\Schemawebsite</namespace>
@@ -23,6 +23,6 @@
         <language tag="it-IT">it-IT/plg_system_schemawebsite.sys.ini</language>
     </languages>
     <updateservers>
-        <server type="extension" priority="1" name="Schema.org - WebSite (AlterJoomla!)">https://githubusercontent.com</server>
+        <server type="extension" priority="1" name="Schema.org - WebSite (AlterJoomla!)">https://raw.githubusercontent.com/RoscioZ/plg_system_schemawebsite/main/updates/plg_system_schemawebsite.xml</server>
     </updateservers>
 </extension>
